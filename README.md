@@ -44,3 +44,11 @@ Open the HTTPS website in Meta Quest Browser, enter the studio, then select **En
 - Selecting existing scene displays exits VR before opening their browser-based details.
 
 VR uses floor-relative head tracking and reduced rendering cost (no realtime shadows). Hand tracking is not implemented. Real Quest 3 visual quality, controller mapping, frame rate, and comfort still require testing on the headset. Physical movement follows headset tracking; use your Quest boundary to stay within your real play area.
+
+## Service category image uploads
+
+In Admin → Service categories, choose **Upload images from computer** inside a category. You can select multiple JPG, PNG, WebP or GIF files (10 MB per file, 50 images per category). Uploaded images appear in the draft gallery. Click **Save draft**, preview, then **Publish changes** to show them publicly. Existing image URL entry remains available. Removing a gallery entry does not delete the original Cloudinary asset; uploads remain in Cloudinary even if you discard the draft.
+
+Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `backend/.env` locally and in the backend host environment for production, then restart the backend. Alternatively set a complete `CLOUDINARY_URL`. Keep credentials on the backend only. The authenticated upload endpoint sends images to Cloudinary using a server-generated signature ([Cloudinary upload documentation](https://cloudinary.com/documentation/upload_images)). Assets use the `sivan-films/services` folder. No unsigned upload preset is needed.
+
+Run backend checks with `node --test backend/tests/*.test.js` and build with `npm run build --prefix frontend`.

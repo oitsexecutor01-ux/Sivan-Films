@@ -1,3 +1,4 @@
+import {uploadServiceImage} from '../services/cloudinary.js';
 import {answerEnquiry} from '../services/enquiry.js';
 import {createClient,listClients} from '../controllers/clients.js';
 import {randomBytes} from 'node:crypto';import {authorised,hash,sameSecret} from '../middleware/auth.js';import {db} from '../models/database.js';import {json,readBody} from '../utils/http.js';import {getState,adminState,update} from '../controllers/contentController.js';
@@ -22,6 +23,11 @@ export async function api(req,res,url){
   return json(res,{error:'Method not allowed'},405);
  }
  if(url.pathname==='/api/studio-content'&&req.method==='GET'){if(url.searchParams.get('preview')==='1'&&!authorised(req))return json(res,{error:'Admin access required'},403);const s=getState();return json(res,JSON.parse(url.searchParams.get('preview')==='1'?s.draft:s.published));}
+ if(url.pathname==='/api/studio-admin/upload-image'){
+  if(!authorised(req))return json(res,{error:'Admin access required'},403);
+  if(req.method!=='POST')return json(res,{error:'Method not allowed'},405);
+  try{return json(res,await uploadServiceImage(req),201);}catch(error){return json(res,{error:error.message},error.status||400);}
+ }
  if(url.pathname==='/api/studio-admin'){if(!authorised(req))return json(res,{error:'Admin access required'},403);if(req.method==='GET')return json(res,adminState());if(req.method==='POST')return json(res,update(await readBody(req)));}
  return json(res,{error:'Not found'},404);
 }
