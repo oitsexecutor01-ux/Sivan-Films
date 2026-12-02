@@ -8,6 +8,7 @@ import {TextGeometry} from './assets/TextGeometry.js';
 import {createCameraman} from './cameraman.js';
 import {createStudioHuman,humanBone,seatStudioHuman,createHumanMotion,updateHumanMotion} from './studio-human.js';
 import {createStudioVR} from './vr.js';
+import {createExpoPreview} from './expo-preview.js';
 import {rooms,additional,industries,brandStations,contact,mediaConfig,phoneDigits,billboardVideos,gardenShowreelVideos,serviceCategories} from './content.js';
 
 const officeLocations=[
@@ -22,6 +23,14 @@ const mobile=matchMedia('(pointer:coarse)').matches;
 let qualityAuto=true,smoothedFrameTime=1/60;
 let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches,sound=false,entered=false,current='outside',mode='office',yaw=-.34,pitch=-.09,teleporting=false,frame=0;
 const issues=[],actors=[],mascots=[],hotspots=[],interactive=[],walls=[],propColliders=[],office=new THREE.Group(),jewellery=new THREE.Group();
+let interactionTarget=null;
+let expoPreview=null;
+let expoOpen=false;
+$('interaction-hint').onclick=()=>{
+ if(!entered||mode!=='office'||$('panel').open||!interactionTarget)return;
+ const target=interactionTarget;interactionTarget=null;$('interaction-hint').hidden=true;
+ target.userData.action?.();
+};
 let guideBeacon=null,guideBook=null,guideCover=null,guideLeaf=null,guideOpenAmount=0,guideOpening=false,guideOpenTimer=null,roomWalk=null;
 const visitedRooms=new Set();
 try{const saved=JSON.parse(localStorage.getItem('sivan-studio-visits-v1')||'[]');if(Array.isArray(saved))saved.forEach(id=>{if(rooms.some(r=>r.id===id))visitedRooms.add(id);});}catch{}
@@ -255,7 +264,7 @@ function buildOffice(){gardenShowreel();
  }
  buildReceptionCeiling();buildCorridorCeiling();
  // Base trim and a planted, comfortable reception.
- for(let x of[-18,18])for(let z of[10,0,-14,-28]){if(x>3&&z<=-14)continue;plant(x,z,1.2);}
+ for(let x of[-18,18])for(let z of[10,0,-14,-28]){if(x>3&&z<=-14)continue;if(x===18&&z===0)plant(18.7,4.8,1.2);else plant(x,z,1.2);}
  box(5.0,1.1,1.05,M.wood,-7,.55,9,office,true);box(5.12,.12,1.15,M.cream,-7,1.12,9,office,true);collider(-7,9,5.2,1.2,'reception desk');
  sign('SIVAN FILMS','WELCOME TO THE LIVING STUDIO',-7,.68,9.55,3.4,.65,0,()=>about());laptop(-7,8.9);buildGuideBook();sign('Advertising comes first.','SINCE 2003 · DIRECTOR RAMESH',-14.5,2.65,6.2,4.0,1.8,0,()=>about());
  for(let x of[8,12]){box(3,.35,1.3,M.fabric,x,.4,10,office,true);box(3,.75,.25,M.fabric,x,.75,9.45,office,true);for(let side of[-1,1])box(.24,.6,1.3,M.fabric,x+side*1.4,.65,10,office,true);collider(x,10,3,1.4,'sofa');}
@@ -478,8 +487,29 @@ function buildMetaverseWallpaper(){
  wall(5.45,3.14,3.25,Math.PI/2);
 }
 function buildMetaverse(){buildMetaverseWallpaper();let r=rooms[1];for(let x of[7,12,17]){cyl(.8,.8,.9,M.cream,x,.55,2);collider(x,2,1.6,1.6,'demo pedestal');vrHeadset(x,1.2,2);}
- sign('Other worlds.\nReal possibilities.','360° TOURS · VR · AR · VIRTUAL EXPO',19.78,2.5,0,5,2.5,-Math.PI/2,()=>showRoom(r));
+ const openExpo=openExpoRoom;
+ box(.12,2.64,5.14,M.charcoal,19.88,2.5,0,office,true);
+ expoPreview=createExpoPreview(THREE);expoPreview.render(renderer,0,true);
+ const expoScreen=mesh(new THREE.PlaneGeometry(5,2),new THREE.MeshBasicMaterial({map:expoPreview.texture,toneMapped:false}),19.78,2.75,0);
+ expoScreen.rotation.y=-Math.PI/2;expoScreen.castShadow=false;
+ expoScreen.userData={label:'Click to enter Virtual Expo',action:openExpo};interactive.push(expoScreen);
+ const expoCaption=sign('CLICK TO ENTER VIRTUAL EXPO','',19.78,1.5,0,5,.5,-Math.PI/2,openExpo,false);
+ expoCaption.material.map.dispose();
+ expoCaption.material.map=canvasTex(1536,154,(c,W,H)=>{
+  c.fillStyle='#edece3';c.fillRect(0,0,W,H);
+  const text='CLICK TO ENTER VIRTUAL EXPO';let size=64;c.font=`800 ${size}px Arial`;
+  size=Math.min(size,size*(W*.9)/c.measureText(text).width);c.font=`800 ${size}px Arial`;
+  c.fillStyle='#153642';c.textAlign='center';c.textBaseline='middle';c.fillText(text,W/2,H/2);
+ });
+ expoCaption.userData.label=expoScreen.userData.label;
  box(6,2.6,.18,M.charcoal,12,1.9,-5.4,office,true);let screen=sign('SIVAN JEWELLERY','CLICK TO EXPLORE OUR VIRTUAL SIVAN JEWELLERY ↗',12,1.9,-5.29,5.7,2.3,0,()=>loadJewellery());screen.userData.label='Explore virtual Sivan Jewellery';
+ new THREE.TextureLoader().load(new URL('./assets/metaverse/sivan-jewellery-preview.png',import.meta.url).href,texture=>{
+  texture.colorSpace=THREE.SRGBColorSpace;
+  const aspect=texture.image.width/texture.image.height,width=Math.min(5.7,2.3*aspect);
+  const preview=mesh(new THREE.PlaneGeometry(width,width/aspect),new THREE.MeshBasicMaterial({map:texture,toneMapped:false}),12,1.9,-5.27);
+  preview.castShadow=false;preview.userData=screen.userData;interactive.push(preview);
+  screen.material.map.dispose();screen.material.map=null;screen.material.color.set('#202831');screen.material.needsUpdate=true;
+ },undefined,()=>issues.push('Jewellery banner preview failed to load'));
  box(4,2.6,.18,M.black,6.5,2,-5.4,office,true);
  const playlist=mediaConfig.metaverseVideos;
  const video=document.createElement('video');video.crossOrigin='anonymous';video.muted=true;video.playsInline=true;video.preload='auto';video.setAttribute('playsinline','');let clip=0;
@@ -1075,7 +1105,7 @@ function rememberView(){if(!entered)return;const view={x:position.x,z:position.z
 addEventListener('pagehide',rememberView);
 document.addEventListener('click',e=>{if(e.target.closest('a[href*="contact.html"]'))rememberView();},true);
 async function copyRoomLink(id){const link=roomURL(id);link.searchParams.delete('preview');const u=link.href;try{await navigator.clipboard.writeText(u);toast('Room link copied. Share it with your client.');}catch{prompt('Copy this room link',u);}}
-function detectRoom(){if(mode==='jewellery')return'jewellery';if(position.z>14.5)return'outside';if(position.z>5.5)return'reception';if(Math.abs(position.x)<3)return'corridor';let r=rooms.find(r=>Math.sign(r.x)===Math.sign(position.x)&&Math.abs(r.z-position.z)<7);return r?.id||'corridor';}
+function detectRoom(){if(expoOpen)return'expo';if(mode==='jewellery')return'jewellery';if(position.z>14.5)return'outside';if(position.z>5.5)return'reception';if(Math.abs(position.x)<3)return'corridor';let r=rooms.find(r=>Math.sign(r.x)===Math.sign(position.x)&&Math.abs(r.z-position.z)<7);return r?.id||'corridor';}
 function updateLocation(){let next=detectRoom();recordRoomVisit(next);if(next===current&&entered)return;current=next;if(entered&&next==='contact'){roomWalk=null;contactLounge();}if(entered)rememberView();const r=rooms.find(r=>r.id===current),meta=r||{n:current==='outside'?'00':'SF',name:current==='outside'?'The exterior':current==='jewellery'?'Sivan Jewellery':current==='corridor'?'The studio corridor':'Reception',description:current==='outside'?'A garden. A camera. A new perspective.':current==='jewellery'?'The original showroom, restored for your browser.':current==='corridor'?'Six doors. A different perspective behind each one.':'Advertising-led. Creatively driven. Since 2003.'};$('location-num').textContent=meta.n+' / '+meta.name.toUpperCase();$('location-title').textContent=r?r.name:meta.name;$('location-copy').textContent=meta.description;document.querySelectorAll('#map-svg .room').forEach(el=>el.classList.toggle('active',el.dataset.room===current));}
 async function teleport(x,z,ry=0){if(enquirySession)leaveEnquiry(true);roomWalk=null;if(teleporting)return;teleporting=true;$('transition').classList.add('active');await new Promise(r=>setTimeout(r,reduced?0:170));if(mode==='jewellery'){mode='office';office.visible=true;jewellery.visible=false;$('jewellery-back').hidden=true;scene.background.set('#87CEEB');scene.fog=new THREE.Fog('#87CEEB',65,145);$('mini-map').hidden=false;}
  position.set(x,1.67,z);yaw=ry;pitch=0;keys.clear();updateLocation();$('transition').classList.remove('active');teleporting=false;}
@@ -1146,7 +1176,19 @@ function updateRoomWalk(dt){
  yaw+=angle*(1-Math.exp(-5*dt));pitch+=(0-pitch)*(1-Math.exp(-4*dt));
 }
 function goRoom(id){const r=rooms.find(r=>r.id===id);if(!r)return;if(!entered)enter(false);if($('panel').open)$('panel').close();walkToRoom(r.spawnX??r.x,r.z+3,r.yaw||0);}
-async function loadJewellery(){roomWalk=null;if(jewelleryLoading){toast('The showroom is still loading…');return;}if(!entered)enter(false);$('panel').close();if(!jewelleryLoaded){jewelleryLoading=true;toast('Opening the original Sivan Jewellery showroom…');try{let loader=new GLTFLoader();let [gltf,layout]=await Promise.all([loader.loadAsync('./assets/sivan-jewellery.glb'),fetch('./assets/jewellery-layout.json').then(r=>{if(!r.ok)throw Error('layout');return r.json();})]);gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});jewellery.add(gltf.scene);jewelleryColliders=layout.colliders.filter(c=>{const bottom=c.center[1]-c.size[1]/2,top=c.center[1]+c.size[1]/2;return top>.6&&bottom<2.0;}).map(c=>({minX:c.center[0]-c.size[0]/2,maxX:c.center[0]+c.size[0]/2,minZ:-c.center[2]-c.size[2]/2,maxZ:-c.center[2]+c.size[2]/2}));for(let x of[-10,0,10]){let l=new THREE.PointLight('#fff0cf',35,18,2);l.position.set(x,3.5,-7);jewellery.add(l);}let l=new THREE.PointLight('#fff1dc',30,20,2);l.position.set(0,3,3);jewellery.add(l);jewelleryLoaded=true;}catch(e){issues.push('Jewellery showroom: '+e.message);toast('The showroom could not load. Please retry from the Metaverse Room.');jewelleryLoading=false;return;}jewelleryLoading=false;}
+function openExpoRoom(){
+ if(!entered)enter(false);roomWalk=null;keys.clear();touchMove.x=touchMove.y=0;drag=null;
+ closeStudioGuide();if($('panel').open)$('panel').close();
+ interactionTarget=null;$('interaction-hint').hidden=true;
+ expoOpen=true;$('expo-frame').src='https://virtual-expo-nine.vercel.app/';$('expo-room').hidden=false;
+ document.body.classList.add('expo-open');rememberView();$('expo-back').focus();
+}
+$('expo-back').onclick=()=>{
+ expoOpen=false;$('expo-room').hidden=true;$('expo-frame').removeAttribute('src');
+ document.body.classList.remove('expo-open');keys.clear();touchMove.x=touchMove.y=0;
+ current='';updateLocation();$('room-details').focus();
+};
+async function loadJewellery(){roomWalk=null;if(jewelleryLoading){toast('The showroom is still loading…');return;}if(!entered)enter(false);$('panel').close();if(!jewelleryLoaded){jewelleryLoading=true;toast('Opening the original Sivan Jewellery showroom…');try{let loader=new GLTFLoader();let [gltf,layout]=await Promise.all([loader.loadAsync(new URL('./assets/sivan-jewellery.glb',import.meta.url).href),fetch(new URL('./assets/jewellery-layout.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('layout');return r.json();})]);gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});jewellery.add(gltf.scene);jewelleryColliders=layout.colliders.filter(c=>{const bottom=c.center[1]-c.size[1]/2,top=c.center[1]+c.size[1]/2;return top>.6&&bottom<2.0;}).map(c=>({minX:c.center[0]-c.size[0]/2,maxX:c.center[0]+c.size[0]/2,minZ:-c.center[2]-c.size[2]/2,maxZ:-c.center[2]+c.size[2]/2}));for(let x of[-10,0,10]){let l=new THREE.PointLight('#fff0cf',35,18,2);l.position.set(x,3.5,-7);jewellery.add(l);}let l=new THREE.PointLight('#fff1dc',30,20,2);l.position.set(0,3,3);jewellery.add(l);jewelleryLoaded=true;}catch(e){issues.push('Jewellery showroom: '+e.message);toast('The showroom could not load. Please retry from the Metaverse Room.');jewelleryLoading=false;return;}jewelleryLoading=false;}
  $('transition').classList.add('active');setTimeout(()=>{mode='jewellery';office.visible=false;jewellery.visible=true;position.set(0,1.67,5.7);yaw=0;pitch=0;$('jewellery-back').hidden=false;$('mini-map').hidden=true;scene.background.set('#cfdae0');scene.fog=new THREE.Fog('#cfdae0',65,130);updateLocation();$('transition').classList.remove('active');toast('Sivan Jewellery · walk forward to explore. Return using the top-right button.');},170);}
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1235,7 +1277,8 @@ function updateStudioLighting(dt,initial=false){
   if(environment!==undefined)material.envMapIntensity=environment*(.35+.65*level);
  }
 }
-function render(){if(document.hidden&&!renderer.xr.isPresenting)return;let rawDt=clock.getDelta(),dt=Math.min(rawDt,.045),t=clock.elapsedTime;frame++;smoothedFrameTime=smoothedFrameTime*.97+Math.min(rawDt,.2)*.03;if(!renderer.xr.isPresenting&&frame%240===0&&qualityAuto&&smoothedFrameTime>.035&&renderer.getPixelRatio()>1){renderer.setPixelRatio(Math.max(1,renderer.getPixelRatio()-.2));renderer.setSize(innerWidth,innerHeight);}
+function render(){if(expoOpen){clock.getDelta();return;}if(document.hidden&&!renderer.xr.isPresenting)return;let rawDt=clock.getDelta(),dt=Math.min(rawDt,.045),t=clock.elapsedTime;frame++;smoothedFrameTime=smoothedFrameTime*.97+Math.min(rawDt,.2)*.03;if(!renderer.xr.isPresenting&&frame%240===0&&qualityAuto&&smoothedFrameTime>.035&&renderer.getPixelRatio()>1){renderer.setPixelRatio(Math.max(1,renderer.getPixelRatio()-.2));renderer.setSize(innerWidth,innerHeight);}
+ if(expoPreview&&mode==='office'&&Math.hypot(position.x-19.78,position.z)<22&&frame%3===0)expoPreview.render(renderer,t,reduced);
  if(!enquirySession&&!renderer.xr.isPresenting&&entered&&!$('panel').open&&!teleporting){let f=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)+touchMove.y,s=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+touchMove.x;let len=Math.max(1,Math.hypot(f,s)),v=(keys.has('ShiftLeft')||keys.has('ShiftRight')?4.2:2.5)*dt/len;move((-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v);}
  updateRoomWalk(dt);updateSeatedEnquiry(dt);updateStudioLighting(dt);
  if(vr.active())vr.update(dt);else{camera.position.copy(position);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);}animateActors(t,dt);if(!vr.active())updateReceptionGreeting();
@@ -1257,7 +1300,7 @@ function render(){if(document.hidden&&!renderer.xr.isPresenting)return;let rawDt
  if(sculptLetters.length)sculptLetters.forEach(m=>m.scale.set(1,1,1));
  if(entered&&frame%6===0)updateGuideLocation();
  if(entered&&frame%12===0){updateLocation();const mp=$('map-player');if(mp){mp.setAttribute('cx',String(80+position.x*3.5));mp.setAttribute('cy',String(Math.max(6,Math.min(204,15+(position.z+36)*3.1))));}
- if(!vr.active()&&!drag&&mode==='office'&&!$('panel').open){ray.setFromCamera(pointer,camera);let hit=ray.intersectObjects(interactive,false).find(h=>h.distance<18);$('interaction-hint').hidden=!hit;if(hit)$('interaction-hint').textContent=hit.object.userData.label+' ↗';renderer.domElement.style.cursor=hit?'pointer':'grab';}else $('interaction-hint').hidden=true;}
+ if(!vr.active()&&!drag&&mode==='office'&&!$('panel').open){const hint=$('interaction-hint');if(!hint.matches(':hover')&&document.activeElement!==hint){ray.setFromCamera(pointer,camera);interactionTarget=ray.intersectObjects(interactive,false).find(h=>h.distance<18)?.object||null;}hint.hidden=!interactionTarget;if(interactionTarget)hint.textContent=interactionTarget.userData.label+' ↗';renderer.domElement.style.cursor=interactionTarget?'pointer':'grab';}else{interactionTarget=null;$('interaction-hint').hidden=true;}}
  renderer.render(scene,camera);
 }
 const vr=createStudioVR({renderer,scene,camera,rooms,button:$('vr-enter'),
@@ -1279,10 +1322,13 @@ async function init(){try{buildOffice();initMap();progress(58,'Preparing the ske
  const saved=history.state?.studioView;
  if(saved&&[saved.x,saved.z,saved.yaw,saved.pitch].every(Number.isFinite)){
    enter(false);if(saved.mode==='jewellery')await loadJewellery();else await teleport(saved.x,saved.z,saved.yaw);yaw=saved.yaw;pitch=saved.pitch;rememberView();
+ }else if(id==='expo'){
+   position.set(10,1.67,2);yaw=-Math.PI/2;pitch=0;enter(false);
  }else if(id==='jewellery'||id==='reception'||rooms.some(r=>r.id===id)){
    // Position the camera before revealing the first frame of a shared room.
    if(id==='jewellery'){enter(false);await loadJewellery();}else{const r=rooms.find(r=>r.id===id);position.set(r?(r.spawnX??r.x):0,1.67,r?r.z+3:10);yaw=r?.yaw||0;pitch=0;enter(false);rememberView();}
  }
+ if(id==='expo'||saved?.room==='expo')openExpoRoom();
  $('loader').hidden=true;vr.enable();
 
  }catch(e){console.error(e);$('loading-label').textContent='The 3D view could not start. You can still explore our services.';let b=document.createElement('button');b.className='primary';b.textContent='Read our services';b.onclick=catalog;$('loader').appendChild(b);}}

@@ -18,7 +18,11 @@
   </section>
   <aside class="location" id="location" hidden><button id="guide-open" class="guide-open" hidden>Studio guide</button><div class="eyebrow" id="location-num">00 / THE EXTERIOR</div><h2 id="location-title">The story starts here.</h2><p id="location-copy">A garden. A camera. A new perspective.</p><button id="room-details" class="underlink">Discover this space <span>↗</span></button></aside>
   <div class="scene-top" id="scene-top" hidden><span id="scene-status"><i></i> LIVE STUDIO</span><button id="help-btn" aria-label="Navigation help">?</button></div>
-  <div id="interaction-hint" hidden>Explore <span>↗</span></div>
+  <button type="button" id="interaction-hint" hidden>Explore <span>↗</span></button>
+  <section id="expo-room" aria-label="Virtual Expo" hidden>
+    <div class="expo-room-bar"><strong>VIRTUAL EXPO</strong><button type="button" id="expo-back">← Back to Metaverse</button></div>
+    <iframe id="expo-frame" title="Virtual Expo campus" allow="fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+  </section>
   <div id="subtitle" aria-live="polite" hidden></div>
   <div id="toast" role="status" hidden></div>
   <div class="bottom-bar" id="bottom-bar" hidden>
