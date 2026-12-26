@@ -45,15 +45,16 @@ export function createNeonCareerStore(pool){
 let neonUrl,neonStorePromise;
 export async function careerStore(){
  const url=process.env.CAREERS_DATABASE_URL?.trim();
+ const hosted=process.env.NODE_ENV==='production'||process.env.RENDER==='true';
  if(!url){
-  if(process.env.NODE_ENV==='production')throw Error('Careers storage is unavailable. Please try again later.');
+  if(hosted)throw Error('Careers storage is unavailable. Please try again later.');
   return sqliteStore;
  }
  if(url!==neonUrl){
   let parsed;
   try{parsed=new URL(url);}catch{throw Error('Careers storage is unavailable. Please try again later.');}
   if(!['postgres:','postgresql:'].includes(parsed.protocol)||
-   (process.env.NODE_ENV==='production'&&!['require','verify-full'].includes(parsed.searchParams.get('sslmode'))))
+   (hosted&&!['require','verify-full'].includes(parsed.searchParams.get('sslmode'))))
    throw Error('Careers storage is unavailable. Please try again later.');
   neonStorePromise=import('pg').then(({default:pg})=>{
    const pool=new pg.Pool({connectionString:url,max:3,connectionTimeoutMillis:10000,idleTimeoutMillis:30000});

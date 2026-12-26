@@ -28,12 +28,13 @@ test('Neon store uses one atomic parameterized insert and returns private PDF on
 });
 
 test('production without Neon never selects local SQLite Careers storage',async()=>{
- const oldMode=process.env.NODE_ENV,oldUrl=process.env.CAREERS_DATABASE_URL;
+ const oldMode=process.env.NODE_ENV,oldRender=process.env.RENDER,oldUrl=process.env.CAREERS_DATABASE_URL;
  try{
-  process.env.NODE_ENV='production';delete process.env.CAREERS_DATABASE_URL;
+  process.env.NODE_ENV='development';process.env.RENDER='true';delete process.env.CAREERS_DATABASE_URL;
   await assert.rejects(careerStore(),/Careers storage is unavailable/);
  }finally{
   if(oldMode===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=oldMode;
+  if(oldRender===undefined)delete process.env.RENDER;else process.env.RENDER=oldRender;
   if(oldUrl===undefined)delete process.env.CAREERS_DATABASE_URL;else process.env.CAREERS_DATABASE_URL=oldUrl;
  }
 });
