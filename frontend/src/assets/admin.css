@@ -4,3 +4,9 @@
 .client-enquiry{border-top:1px solid #dedfd5;padding:22px 0;overflow-wrap:anywhere}.client-enquiry h3{margin:0}.client-enquiry time{font-size:12px;color:#647163}.client-enquiry dd{white-space:pre-wrap}.client-requirements{white-space:pre-wrap;line-height:1.65}.clients-page .section-title{gap:18px}
 
 .service-category-editor{min-width:0;margin-inline:0}.service-category-editor:disabled{opacity:.7}.service-category-editor input[type=file]{max-width:100%;padding:12px}
+.career-list-item{display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:1px solid var(--line);padding:18px 0}
+.career-list-item strong{font-size:14px}.career-list-item small{color:var(--muted);margin-top:5px}
+.career-detail{border-top:1px solid var(--line);padding-top:24px}.career-detail h2{margin-top:24px}
+.career-answer{padding:13px 0;border-top:1px solid var(--line)}.career-answer dt{margin:0}.career-answer dd{white-space:pre-wrap;font-size:14px;line-height:1.7}
+.career-detail .primary{margin-top:20px;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:600px){.career-list-item{align-items:flex-start;flex-direction:column}}

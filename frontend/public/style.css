@@ -103,3 +103,6 @@ a.service-category-tile,a.service-back{text-decoration:none}.service-category-ti
 #expo-back{background:#153642;color:white;border-radius:4px;padding:12px 16px;font-size:13px;font-weight:700}
 #expo-frame{display:block;width:100%;height:calc(100% - 64px);border:0;background:#c8deda}
 body.expo-open #toast,body.expo-open #subtitle{display:none!important}
+header nav .careers-nav{font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;padding:12px 0}
+@media(max-width:650px){header nav .careers-nav{font-size:10px}}
+@media(max-width:390px){header nav{gap:6px}header nav .project{padding:10px 6px!important}header nav button,header nav .careers-nav{font-size:9px}}
